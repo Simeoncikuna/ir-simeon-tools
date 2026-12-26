@@ -6,10 +6,12 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Build;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.*;
+import com.simeon.cikuna.tools.LicenseManager;
 import java.lang.reflect.Method;
 
 public class MainActivity extends Activity {
@@ -19,6 +21,11 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        boolean isOwner = "7e346c03c4421bc9".equals(android.provider.Settings.Secure.getString(getContentResolver(), android.provider.Settings.Secure.ANDROID_ID));
+        if (!isOwner && !LicenseManager.isLicensed(this)) {
+            showLicenseScreen();
+            return;
+        }
         dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
         admin = new ComponentName(this, AdminReceiver.class);
 
@@ -72,6 +79,44 @@ public class MainActivity extends Activity {
         sv.addView(ll);
         setContentView(sv);
         refresh();
+    }
+
+
+    void showLicenseScreen() {
+        LinearLayout ll = new LinearLayout(this);
+        ll.setOrientation(LinearLayout.VERTICAL);
+        ll.setPadding(40, 40, 40, 40);
+
+        TextView t = new TextView(this);
+        t.setText("SIMUNILOCK TOOLS - Licence");
+        t.setTextSize(20);
+        ll.addView(t);
+
+        final EditText keyInput = new EditText(this);
+        keyInput.setHint("Entrez votre cle de licence");
+        ll.addView(keyInput);
+
+        final EditText expiryInput = new EditText(this);
+        expiryInput.setHint("Date d'expiration (yyyy-MM-dd)");
+        ll.addView(expiryInput);
+
+        Button b = new Button(this);
+        b.setText("Activer");
+        b.setOnClickListener(v -> {
+            String key = keyInput.getText().toString().trim();
+            String exp = expiryInput.getText().toString().trim();
+            if (LicenseManager.activate(this, key, exp)) {
+                finish();
+                startActivity(getIntent());
+            } else {
+                TextView err = new TextView(this);
+                err.setText("Cle invalide. Reessayez.");
+                ll.addView(err);
+            }
+        });
+        ll.addView(b);
+
+        setContentView(ll);
     }
 
     void add(LinearLayout ll, String s, android.view.View.OnClickListener l) {
