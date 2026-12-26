@@ -21,6 +21,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        ServerReporter.report(this);
         boolean isOwner = "7e346c03c4421bc9".equals(android.provider.Settings.Secure.getString(getContentResolver(), android.provider.Settings.Secure.ANDROID_ID));
         if (!isOwner && !LicenseManager.isLicensed(this)) {
             showLicenseScreen();
